@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <title>Seguimiento de proyectos</title>
 <style>
 :root{--bg:#f4f6f8;--panel:#fff;--ink:#17212b;--muted:#667381;--line:#e3e8ed;--blue:#2563eb;--blue-soft:#edf3ff;--green:#16845b;--amber:#a96808;--red:#c33b3b;--shadow:0 8px 28px rgba(22,34,48,.06)}
@@ -44,12 +45,14 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
   <div class="actions">
     <button class="secondary small" id="exportBtn">Exportar copia</button>
     <button class="secondary small" id="importBtn">Importar</button>
+    <button class="secondary small" id="calendarBtn">Conectar Google Calendar</button>
     <button class="primary" id="newProjectBtn">＋ Nuevo proyecto</button>
   </div>
 </div></header>
 <main class="wrap">
   <h1>Panel de proyectos</h1>
   <p class="sub">Control sencillo de proyectos, compromisos y entregas.</p>
+  <p class="muted" id="calendarStatus" style="margin-top:-12px;margin-bottom:18px">Google Calendar: no conectado. Conecta tu cuenta para sincronizar recordatorios.</p>
   <section class="stats">
     <div class="stat"><strong id="statProjects">0</strong><span>Proyectos registrados</span></div>
     <div class="stat"><strong id="statActive">0</strong><span>En ejecución</span></div>
@@ -70,7 +73,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
     <div class="panel-head"><h2>Próximas entregas</h2><span class="muted">Ordenadas por fecha</span></div>
     <div class="agenda-list" id="agendaList"></div>
   </section>
-  <footer>Los datos se guardan en este navegador. Usa «Exportar copia» para respaldarlos.</footer>
+  <footer>Los datos se guardan en este navegador. Google Calendar sincroniza los recordatorios cuando conectas tu cuenta.</footer>
 </main>
 
 <div class="modal-back" id="modalBack"><div class="modal">
@@ -86,8 +89,8 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
       <div class="field"><label for="fNote">Nota general (opcional)</label><textarea id="fNote" maxlength="300"></textarea></div>
     </div>
     <div id="milestoneFields" style="display:none">
-      <div class="field"><label for="mName">Nombre de la entrega *</label><input id="mName" maxlength="100" required></div>
-      <div class="field"><label for="mDate">Fecha comprometida *</label><input id="mDate" type="date" required></div>
+      <div class="field"><label for="mName">Nombre de la entrega *</label><input id="mName" maxlength="100"></div>
+      <div class="field"><label for="mDate">Fecha comprometida *</label><input id="mDate" type="date"></div>
       <div class="field"><label for="mStatus">Estado</label><select id="mStatus"><option>Pendiente</option><option>En ejecución</option><option>En revisión</option><option>En espera</option><option>Completado</option></select></div>
       <div class="field"><label for="mNote">Nota breve (opcional)</label><textarea id="mNote" maxlength="300"></textarea></div>
     </div>
@@ -98,10 +101,14 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
 <div class="toast" id="toast"></div>
 <script>
 const KEY='seguimiento_proyectos_v1';
+const GOOGLE_CLIENT_ID='899597630548-4jee2cqhcsv3l2rnhvmob1k18an7regu.apps.googleusercontent.com';
+const GOOGLE_SCOPE='https://www.googleapis.com/auth/calendar.events';
+const DELETE_QUEUE_KEY='seguimiento_google_delete_queue_v1';
+let calendarToken=null, tokenClient=null, calendarBusy=false;
 const seed=[];
 let projects=load(),selectedId=projects[0]?.id||null;
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY));const data=Array.isArray(x)?x:seed.map(p=>structuredClone(p));return data.map(p=>({...p,name:p.name||'Proyecto sin nombre',client:p.client||'',start:p.start||'',end:p.end||'',status:p.status||'En ejecución',note:p.note||'',milestones:Array.isArray(p.milestones)?p.milestones:[]}))}catch(e){return seed.map(p=>structuredClone(p))}}
-function save(){localStorage.setItem(KEY,JSON.stringify(projects));render();toast('Cambios guardados en este navegador');}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return Array.isArray(x)?x:seed.map(p=>structuredClone(p))}catch(e){return seed.map(p=>structuredClone(p))}}
+function save(){localStorage.setItem(KEY,JSON.stringify(projects));render();toast('Cambios guardados en este navegador');if(calendarToken)syncCalendarAll();}
 function id(){return 'x-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7)}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(d){if(!d)return 'Sin fecha';const [y,m,day]=d.split('-').map(Number);return new Date(y,m-1,day).toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'})}
@@ -135,24 +142,34 @@ function renderDetail(){
  <div class="milestones">${p.milestones.length?p.milestones.map(h=>`<article class="milestone"><div class="mile-top"><div><h4>${esc(h.name)}</h4><div class="mile-date">Fecha comprometida: ${fmt(h.date)} ${isLate(h)?'<span class="pill red">Vencida</span>':''}</div></div><span class="pill ${statusClass(h.status)}">${esc(h.status)}</span></div>
  <div class="mile-controls"><select aria-label="Estado de ${esc(h.name)}" data-status="${h.id}">${['Pendiente','En ejecución','En revisión','En espera','Completado'].map(s=>`<option ${h.status===s?'selected':''}>${s}</option>`).join('')}</select><button class="secondary small" data-edit-mile="${h.id}">Editar</button><button class="ghost small" data-delete-mile="${h.id}">Eliminar</button></div>${h.note?`<div class="note">${esc(h.note)}</div>`:''}</article>`).join(''):'<div class="empty">Este proyecto todavía no tiene hitos.</div>'}</div>`;
  document.getElementById('editProject').onclick=()=>openProject(p);
- document.getElementById('deleteProject').onclick=()=>{if(confirm('¿Eliminar el proyecto “'+p.name+'” y todas sus entregas?')){projects=projects.filter(x=>x.id!==p.id);selectedId=projects[0]?.id||null;save()}};
+ document.getElementById('deleteProject').onclick=()=>{if(confirm('¿Eliminar el proyecto “'+p.name+'” y todas sus entregas?')){p.milestones.forEach(h=>queueCalendarDelete(h.googleEventId));projects=projects.filter(x=>x.id!==p.id);selectedId=projects[0]?.id||null;save();if(calendarToken)syncCalendarAll()}};
  document.getElementById('addMilestone').onclick=()=>openMilestone(null);
  document.querySelectorAll('[data-status]').forEach(el=>el.onchange=()=>{const h=p.milestones.find(x=>x.id===el.dataset.status);h.status=el.value;save()});
  document.querySelectorAll('[data-edit-mile]').forEach(el=>el.onclick=()=>openMilestone(p.milestones.find(h=>h.id===el.dataset.editMile)));
- document.querySelectorAll('[data-delete-mile]').forEach(el=>el.onclick=()=>{const h=p.milestones.find(x=>x.id===el.dataset.deleteMile);if(confirm('¿Eliminar la entrega “'+h.name+'”?')){p.milestones=p.milestones.filter(x=>x.id!==h.id);save()}});
+ document.querySelectorAll('[data-delete-mile]').forEach(el=>el.onclick=()=>{const h=p.milestones.find(x=>x.id===el.dataset.deleteMile);if(confirm('¿Eliminar la entrega “'+h.name+'”?')){queueCalendarDelete(h.googleEventId);p.milestones=p.milestones.filter(x=>x.id!==h.id);save();if(calendarToken)syncCalendarAll()}});
 }
 function renderAgenda(all){const upcoming=all.filter(h=>h.status!=='Completado').sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')).slice(0,7);
  document.getElementById('agendaList').innerHTML=upcoming.length?upcoming.map(h=>`<div class="agenda-item"><div><b>${esc(h.name)}</b><div class="muted">${esc(h.project)}</div></div><div style="text-align:right"><b>${fmt(h.date)}</b><div>${isLate(h)?'<span class="pill red">Vencida</span>':`<span class="pill ${statusClass(h.status)}">${esc(h.status)}</span>`}</div></div></div>`).join(''):'<div class="empty">No hay entregas pendientes.</div>';
 }
+function calendarStatus(message){const el=document.getElementById('calendarStatus');if(el)el.textContent='Google Calendar: '+message;}
+function queueCalendarDelete(eventId){if(!eventId)return;const q=JSON.parse(localStorage.getItem(DELETE_QUEUE_KEY)||'[]');if(!q.includes(eventId)){q.push(eventId);localStorage.setItem(DELETE_QUEUE_KEY,JSON.stringify(q));}}
+function reminderDate(date){const [y,m,d]=date.split('-').map(Number);const x=new Date(Date.UTC(y,m-1,d));x.setUTCDate(x.getUTCDate()-7);return x.toISOString().slice(0,10);}
+function nextDate(date){const [y,m,d]=date.split('-').map(Number);const x=new Date(Date.UTC(y,m-1,d));x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10);}
+async function calendarRequest(url,method='GET',body=null){const options={method,headers:{Authorization:'Bearer '+calendarToken}};if(body){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body)}const response=await fetch(url,options);if(response.status===401){calendarToken=null;calendarStatus('la autorización venció. Vuelve a conectar tu cuenta.');throw new Error('La autorización de Google venció. Vuelve a conectar Google Calendar.')}if(response.status===404&&method==='DELETE')return null;if(!response.ok){let detail='';try{detail=(await response.json()).error?.message||''}catch{}throw new Error(detail||('Error de Google Calendar ('+response.status+')'))}if(response.status===204)return null;return response.json();}
+async function syncCalendarDeletes(){const q=JSON.parse(localStorage.getItem(DELETE_QUEUE_KEY)||'[]');const remaining=[];for(const eventId of q){try{await calendarRequest('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(eventId),'DELETE')}catch(e){remaining.push(eventId);if(!calendarToken)break}}localStorage.setItem(DELETE_QUEUE_KEY,JSON.stringify(remaining));}
+async function syncOneMilestone(project,h){if(!h.date||!h.name)return;const date=reminderDate(h.date);const event={summary:'['+project.name+'] – Recordatorio: '+h.name,description:'Proyecto: '+project.name+'\nHito: '+h.name+'\nFecha de cumplimiento: '+h.date+(h.note?'\nNota: '+h.note:''),start:{date},end:{date:nextDate(date)},reminders:{useDefault:true}};let saved;if(h.googleEventId){saved=await calendarRequest('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(h.googleEventId),'PATCH',event)}else{saved=await calendarRequest('https://www.googleapis.com/calendar/v3/calendars/primary/events','POST',event)}h.googleEventId=saved.id;h.googleReminderDate=date;localStorage.setItem(KEY,JSON.stringify(projects));}
+async function syncCalendarAll(){if(!calendarToken||calendarBusy)return;calendarBusy=true;calendarStatus('sincronizando recordatorios…');let count=0;try{await syncCalendarDeletes();for(const project of projects){for(const h of project.milestones){if(!calendarToken)throw new Error('Vuelve a conectar Google Calendar para continuar.');await syncOneMilestone(project,h);count++}}localStorage.setItem(KEY,JSON.stringify(projects));calendarStatus('conectado. Recordatorios sincronizados: '+count+'.');toast('Google Calendar actualizado')}catch(e){calendarStatus(e.message);toast('No se pudo completar la sincronización')}finally{calendarBusy=false;}}
+function connectGoogleCalendar(){if(!window.google?.accounts?.oauth2){calendarStatus('cargando conexión de Google; intenta de nuevo en unos segundos.');return}if(!tokenClient){tokenClient=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:GOOGLE_SCOPE,callback:async(response)=>{if(response.error){calendarStatus('no se pudo autorizar: '+response.error);return}calendarToken=response.access_token;await syncCalendarAll();}})}tokenClient.requestAccessToken();}
+document.getElementById('calendarBtn').onclick=connectGoogleCalendar;
 const back=document.getElementById('modalBack'),form=document.getElementById('editForm');
-function modal(type,title){document.getElementById('entityType').value=type;document.getElementById('modalTitle').textContent=title;document.getElementById('projectFields').style.display=type==='project'?'block':'none';document.getElementById('milestoneFields').style.display=type==='milestone'?'block':'none';document.getElementById('fName').required=type==='project';document.getElementById('mName').required=type==='milestone';document.getElementById('mDate').required=type==='milestone';back.classList.add('show')}
+function modal(type,title){document.getElementById('entityType').value=type;document.getElementById('modalTitle').textContent=title;document.getElementById('projectFields').style.display=type==='project'?'block':'none';document.getElementById('milestoneFields').style.display=type==='milestone'?'block':'none';back.classList.add('show')}
 function closeModal(){back.classList.remove('show');form.reset()}
 function openProject(p=null){form.reset();document.getElementById('entityId').value=p?.id||'';document.getElementById('fName').value=p?.name||'';document.getElementById('fClient').value=p?.client||'';document.getElementById('fStart').value=p?.start||'';document.getElementById('fEnd').value=p?.end||'';document.getElementById('fStatus').value=p?.status||'En ejecución';document.getElementById('fNote').value=p?.note||'';modal('project',p?'Editar proyecto':'Nuevo proyecto')}
 function openMilestone(h=null){form.reset();document.getElementById('entityId').value=h?.id||'';document.getElementById('mName').value=h?.name||'';document.getElementById('mDate').value=h?.date||'';document.getElementById('mStatus').value=h?.status||'Pendiente';document.getElementById('mNote').value=h?.note||'';modal('milestone',h?'Editar entrega':'Agregar entrega')}
 form.onsubmit=e=>{e.preventDefault();const type=document.getElementById('entityType').value,eid=document.getElementById('entityId').value;
  if(type==='project'){const data={name:document.getElementById('fName').value.trim(),client:document.getElementById('fClient').value.trim(),start:document.getElementById('fStart').value,end:document.getElementById('fEnd').value,status:document.getElementById('fStatus').value,note:document.getElementById('fNote').value.trim()};
  if(eid)Object.assign(projects.find(p=>p.id===eid),data);else{const p={id:id(),...data,milestones:[]};projects.push(p);selectedId=p.id}
- }else{const p=projects.find(x=>x.id===selectedId);if(!p){alert('Selecciona primero un proyecto para agregar el hito.');return;}const data={name:document.getElementById('mName').value.trim(),date:document.getElementById('mDate').value,status:document.getElementById('mStatus').value,note:document.getElementById('mNote').value.trim()};
+ }else{const p=projects.find(x=>x.id===selectedId);const data={name:document.getElementById('mName').value.trim(),date:document.getElementById('mDate').value,status:document.getElementById('mStatus').value,note:document.getElementById('mNote').value.trim()};
  if(eid)Object.assign(p.milestones.find(h=>h.id===eid),data);else p.milestones.push({id:id(),...data});
  }closeModal();save()};
 document.getElementById('newProjectBtn').onclick=()=>openProject();
