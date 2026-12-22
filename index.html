@@ -63,14 +63,14 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
       <div class="project-list" id="projectList"></div>
     </aside>
     <section class="panel" id="detailPanel">
-      <div class="empty"><strong>Selecciona o crea un proyecto</strong>Los hitos y las entregas aparecerán aquí dentro de la ficha del proyecto.</div>
+      <div class="empty"><strong>Selecciona un proyecto</strong>Elige un proyecto de la lista para consultar sus entregas.</div>
     </section>
   </div>
   <section class="panel agenda">
     <div class="panel-head"><h2>Próximas entregas</h2><span class="muted">Ordenadas por fecha</span></div>
     <div class="agenda-list" id="agendaList"></div>
   </section>
-  <footer>Los cambios se guardan en este navegador. Puedes exportar una copia de seguridad cuando lo necesites.</footer>
+  <footer>Los datos se guardan en este navegador. Usa «Exportar copia» para respaldarlos.</footer>
 </main>
 
 <div class="modal-back" id="modalBack"><div class="modal">
@@ -100,7 +100,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
 const KEY='seguimiento_proyectos_v1';
 const seed=[];
 let projects=load(),selectedId=projects[0]?.id||null;
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return Array.isArray(x)?x:seed.map(p=>structuredClone(p))}catch(e){return seed.map(p=>structuredClone(p))}}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));const data=Array.isArray(x)?x:seed.map(p=>structuredClone(p));return data.map(p=>({...p,name:p.name||'Proyecto sin nombre',client:p.client||'',start:p.start||'',end:p.end||'',status:p.status||'En ejecución',note:p.note||'',milestones:Array.isArray(p.milestones)?p.milestones:[]}))}catch(e){return seed.map(p=>structuredClone(p))}}
 function save(){localStorage.setItem(KEY,JSON.stringify(projects));render();toast('Cambios guardados en este navegador');}
 function id(){return 'x-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7)}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
