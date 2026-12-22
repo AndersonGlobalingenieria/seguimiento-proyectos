@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seguimiento de proyectos</title>
+<style>
+:root{--bg:#f4f6f8;--panel:#fff;--ink:#17212b;--muted:#667381;--line:#e3e8ed;--blue:#2563eb;--blue-soft:#edf3ff;--green:#16845b;--amber:#a96808;--red:#c33b3b;--shadow:0 8px 28px rgba(22,34,48,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:650}
+.primary{background:var(--blue);color:#fff}.secondary{background:#eef1f5;color:#263442}.ghost{background:transparent;color:var(--muted);padding:7px 9px}.danger{color:var(--red);background:#fff0f0}.small{font-size:13px;padding:7px 10px}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top{max-width:1180px;margin:auto;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:18px}.mark{width:34px;height:34px;border-radius:10px;background:var(--blue);color:white;display:grid;place-items:center;font-weight:900}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.wrap{max-width:1180px;margin:26px auto;padding:0 22px 50px}
+h1{font-size:28px;letter-spacing:-.7px;margin:0 0 5px}.sub{color:var(--muted);margin:0 0 22px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:22px}.stat,.panel,.project-card,.milestone{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
+.stat{padding:17px}.stat strong{display:block;font-size:27px;letter-spacing:-.6px}.stat span{color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:17px;align-items:start}
+.panel{padding:18px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.panel h2{font-size:17px;margin:0}
+.search{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#fff}
+.project-list{display:grid;gap:9px}.project-card{padding:13px;cursor:pointer;box-shadow:none;transition:.15s}.project-card:hover{border-color:#9bb8f7}.project-card.active{border:2px solid var(--blue);background:#f8faff;padding:12px}
+.card-top{display:flex;justify-content:space-between;gap:8px;align-items:start}.project-card h3{font-size:15px;margin:0 0 4px}.muted{color:var(--muted);font-size:13px}
+.pill{display:inline-flex;align-items:center;border-radius:99px;padding:4px 9px;font-size:11px;font-weight:750;background:#eef1f5;color:#56616d;white-space:nowrap}
+.pill.green{background:#e8f6ef;color:var(--green)}.pill.blue{background:#eaf1ff;color:#2459bd}.pill.amber{background:#fff4df;color:var(--amber)}.pill.red{background:#ffeded;color:var(--red)}
+.detail-title{display:flex;justify-content:space-between;gap:15px;align-items:flex-start}.detail-title h2{font-size:23px;margin:0 0 4px}.detail-actions{display:flex;gap:7px;flex-wrap:wrap}
+.meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:12px 0 17px}.meta b{color:var(--ink);font-weight:650}
+.progress-row{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin:14px 0 6px}.bar{height:7px;background:#edf0f3;border-radius:20px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--green);border-radius:20px}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:23px 0 11px}.section-head h3{font-size:16px;margin:0}
+.milestones{display:grid;gap:9px}.milestone{padding:14px;box-shadow:none}.mile-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.mile-top h4{margin:0 0 4px;font-size:15px}.mile-date{font-size:12px;color:var(--muted)}.mile-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+select,input,textarea{border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:#fff;color:var(--ink)}select{max-width:100%}.mile-controls select{min-width:160px}.note{font-size:13px;color:#536171;margin-top:9px;background:#f7f8fa;padding:8px 10px;border-radius:8px}
+.empty{padding:32px 15px;text-align:center;color:var(--muted)}.empty strong{display:block;color:var(--ink);margin-bottom:5px}
+.agenda{margin-top:17px}.agenda-list{display:grid;gap:8px}.agenda-item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}.agenda-item:last-child{border:0}
+.modal-back{position:fixed;inset:0;background:rgba(13,24,38,.42);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.modal-back.show{display:flex}.modal{width:min(520px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:17px;padding:21px;box-shadow:0 20px 70px #0003}.modal h2{margin:0 0 17px;font-size:20px}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:13px;font-weight:700;color:#44515f}.field input,.field textarea,.field select{width:100%}.field textarea{min-height:75px;resize:vertical}.modal-foot{display:flex;justify-content:space-between;gap:8px;margin-top:20px}.modal-foot div{display:flex;gap:8px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17212b;color:white;padding:10px 15px;border-radius:10px;display:none;z-index:30;font-size:13px}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.top{padding:13px 15px}.wrap{padding:0 14px 35px;margin:20px auto}.detail-title{display:block}.detail-actions{margin-top:12px}.brand{font-size:16px}}
+@media(max-width:430px){.actions .secondary{display:none}.stat{padding:13px}.stat strong{font-size:23px}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <div class="brand"><div class="mark">P</div> Seguimiento de proyectos</div>
+  <div class="actions">
+    <button class="secondary small" id="exportBtn">Exportar copia</button>
+    <button class="secondary small" id="importBtn">Importar</button>
+    <button class="primary" id="newProjectBtn">＋ Nuevo proyecto</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <h1>Panel de proyectos</h1>
+  <p class="sub">Control sencillo de proyectos, compromisos y entregas.</p>
+  <section class="stats">
+    <div class="stat"><strong id="statProjects">0</strong><span>Proyectos registrados</span></div>
+    <div class="stat"><strong id="statActive">0</strong><span>En ejecución</span></div>
+    <div class="stat"><strong id="statPending">0</strong><span>Entregas pendientes</span></div>
+    <div class="stat"><strong id="statLate">0</strong><span>Entregas vencidas</span></div>
+  </section>
+  <div class="layout">
+    <aside class="panel">
+      <div class="panel-head"><h2>Proyectos</h2><span class="muted" id="projectCount"></span></div>
+      <input class="search" id="search" placeholder="Buscar proyecto o cliente…">
+      <div class="project-list" id="projectList"></div>
+    </aside>
+    <section class="panel" id="detailPanel">
+      <div class="empty"><strong>Selecciona un proyecto</strong>Elige un proyecto de la lista para consultar sus entregas.</div>
+    </section>
+  </div>
+  <section class="panel agenda">
+    <div class="panel-head"><h2>Próximas entregas</h2><span class="muted">Ordenadas por fecha</span></div>
+    <div class="agenda-list" id="agendaList"></div>
+  </section>
+  <footer>Versión inicial de la aplicación. La sincronización con OneDrive se configurará en el siguiente paso.</footer>
+</main>
+
+<div class="modal-back" id="modalBack"><div class="modal">
+  <h2 id="modalTitle">Nuevo proyecto</h2>
+  <form id="editForm">
+    <input type="hidden" id="entityId"><input type="hidden" id="entityType">
+    <div id="projectFields">
+      <div class="field"><label for="fName">Nombre del proyecto *</label><input id="fName" required maxlength="90"></div>
+      <div class="field"><label for="fClient">Cliente</label><input id="fClient" maxlength="90"></div>
+      <div class="field"><label for="fOwner">Responsable (opcional)</label><input id="fOwner" maxlength="90"></div>
+      <div class="field"><label for="fStart">Fecha de inicio (opcional)</label><input id="fStart" type="date"></div>
+      <div class="field"><label for="fEnd">Fecha de finalización prevista</label><input id="fEnd" type="date"></div>
+      <div class="field"><label for="fStatus">Estado general</label><select id="fStatus"><option>En ejecución</option><option>Pendiente</option><option>En espera</option><option>Completado</option></select></div>
+      <div class="field"><label for="fNote">Nota general (opcional)</label><textarea id="fNote" maxlength="300"></textarea></div>
+    </div>
+    <div id="milestoneFields" style="display:none">
+      <div class="field"><label for="mName">Nombre de la entrega *</label><input id="mName" maxlength="100"></div>
+      <div class="field"><label for="mDate">Fecha comprometida *</label><input id="mDate" type="date"></div>
+      <div class="field"><label for="mStatus">Estado</label><select id="mStatus"><option>Pendiente</option><option>En ejecución</option><option>En revisión</option><option>En espera</option><option>Completado</option></select></div>
+      <div class="field"><label for="mNote">Nota breve (opcional)</label><textarea id="mNote" maxlength="300"></textarea></div>
+    </div>
+    <div class="modal-foot"><button type="button" class="secondary" id="cancelModal">Cancelar</button><div><button type="submit" class="primary">Guardar</button></div></div>
+  </form>
+</div></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+<div class="toast" id="toast"></div>
+<script>
+const KEY='seguimiento_proyectos_v1';
+const seed=[];
+let projects=load(),selectedId=projects[0]?.id||null;
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return Array.isArray(x)?x:seed.map(p=>structuredClone(p))}catch(e){return seed.map(p=>structuredClone(p))}}
+function save(){localStorage.setItem(KEY,JSON.stringify(projects));render();toast('Cambios guardados en este navegador');}
+function id(){return 'x-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7)}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(d){if(!d)return 'Sin fecha';const [y,m,day]=d.split('-').map(Number);return new Date(y,m-1,day).toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'})}
+function isLate(h){return h.status!=='Completado'&&h.date&&h.date<new Date().toISOString().slice(0,10)}
+function statusClass(s){return s==='Completado'?'green':s==='En ejecución'||s==='En revisión'?'blue':s==='En espera'?'amber':' '}
+function projectStatus(p){if(p.status==='Completado')return 'Completado';if(p.milestones.length&&p.milestones.every(h=>h.status==='Completado'))return 'Completado';return p.status}
+function render(){
+ const all=projects.flatMap(p=>p.milestones.map(h=>({...h,project:p.name,pid:p.id})));
+ document.getElementById('statProjects').textContent=projects.length;
+ document.getElementById('statActive').textContent=projects.filter(p=>projectStatus(p)==='En ejecución').length;
+ document.getElementById('statPending').textContent=all.filter(h=>h.status!=='Completado').length;
+ document.getElementById('statLate').textContent=all.filter(isLate).length;
+ document.getElementById('projectCount').textContent=projects.length+' total';
+ const q=document.getElementById('search').value.toLowerCase();
+ const visible=projects.filter(p=>(p.name+' '+p.client).toLowerCase().includes(q));
+ document.getElementById('projectList').innerHTML=visible.length?visible.map(p=>`<div class="project-card ${p.id===selectedId?'active':''}" data-project="${p.id}">
+ <div class="card-top"><div><h3>${esc(p.name)}</h3><div class="muted">${esc(p.client||'Sin cliente')}</div></div><span class="pill ${statusClass(projectStatus(p))}">${esc(projectStatus(p))}</span></div>
+ <div class="muted" style="margin-top:9px">Finaliza: ${fmt(p.end)}</div><div class="muted">${p.milestones.filter(h=>h.status==='Completado').length} de ${p.milestones.length} entregas completadas</div></div>`).join(''):'<div class="empty">No hay proyectos que coincidan.</div>';
+ document.querySelectorAll('[data-project]').forEach(el=>el.onclick=()=>{selectedId=el.dataset.project;render()});
+ renderDetail();renderAgenda(all);
+}
+function renderDetail(){
+ const root=document.getElementById('detailPanel'),p=projects.find(x=>x.id===selectedId);
+ if(!p){root.innerHTML='<div class="empty"><strong>Selecciona un proyecto</strong>O crea uno nuevo para comenzar.</div>';return}
+ const done=p.milestones.filter(h=>h.status==='Completado').length,percent=p.milestones.length?Math.round(done/p.milestones.length*100):0;
+ root.innerHTML=`<div class="detail-title"><div><h2>${esc(p.name)}</h2><div class="muted">${esc(p.client||'Cliente sin definir')}</div></div><div class="detail-actions"><button class="secondary small" id="editProject">Editar proyecto</button><button class="danger small" id="deleteProject">Eliminar</button></div></div>
+ <div class="meta"><span>Estado: <b>${esc(projectStatus(p))}</b></span><span>Inicio: <b>${fmt(p.start)}</b></span><span>Finalización: <b>${fmt(p.end)}</b></span>${p.owner?`<span>Responsable: <b>${esc(p.owner)}</b></span>`:''}</div>
+ ${p.note?`<div class="note">${esc(p.note)}</div>`:''}
+ <div class="progress-row"><span>Entregas completadas</span><b>${done}/${p.milestones.length} · ${percent}%</b></div><div class="bar"><i style="width:${percent}%"></i></div>
+ <div class="section-head"><h3>Entregas e hitos</h3><button class="primary small" id="addMilestone">＋ Agregar hito</button></div>
+ <div class="milestones">${p.milestones.length?p.milestones.map(h=>`<article class="milestone"><div class="mile-top"><div><h4>${esc(h.name)}</h4><div class="mile-date">Fecha comprometida: ${fmt(h.date)} ${isLate(h)?'<span class="pill red">Vencida</span>':''}</div></div><span class="pill ${statusClass(h.status)}">${esc(h.status)}</span></div>
+ <div class="mile-controls"><select aria-label="Estado de ${esc(h.name)}" data-status="${h.id}">${['Pendiente','En ejecución','En revisión','En espera','Completado'].map(s=>`<option ${h.status===s?'selected':''}>${s}</option>`).join('')}</select><button class="secondary small" data-edit-mile="${h.id}">Editar</button><button class="ghost small" data-delete-mile="${h.id}">Eliminar</button></div>${h.note?`<div class="note">${esc(h.note)}</div>`:''}</article>`).join(''):'<div class="empty">Este proyecto todavía no tiene hitos.</div>'}</div>`;
+ document.getElementById('editProject').onclick=()=>openProject(p);
+ document.getElementById('deleteProject').onclick=()=>{if(confirm('¿Eliminar el proyecto “'+p.name+'” y todas sus entregas?')){projects=projects.filter(x=>x.id!==p.id);selectedId=projects[0]?.id||null;save()}};
+ document.getElementById('addMilestone').onclick=()=>openMilestone(null);
+ document.querySelectorAll('[data-status]').forEach(el=>el.onchange=()=>{const h=p.milestones.find(x=>x.id===el.dataset.status);h.status=el.value;save()});
+ document.querySelectorAll('[data-edit-mile]').forEach(el=>el.onclick=()=>openMilestone(p.milestones.find(h=>h.id===el.dataset.editMile)));
+ document.querySelectorAll('[data-delete-mile]').forEach(el=>el.onclick=()=>{const h=p.milestones.find(x=>x.id===el.dataset.deleteMile);if(confirm('¿Eliminar la entrega “'+h.name+'”?')){p.milestones=p.milestones.filter(x=>x.id!==h.id);save()}});
+}
+function renderAgenda(all){const upcoming=all.filter(h=>h.status!=='Completado').sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')).slice(0,7);
+ document.getElementById('agendaList').innerHTML=upcoming.length?upcoming.map(h=>`<div class="agenda-item"><div><b>${esc(h.name)}</b><div class="muted">${esc(h.project)}</div></div><div style="text-align:right"><b>${fmt(h.date)}</b><div>${isLate(h)?'<span class="pill red">Vencida</span>':`<span class="pill ${statusClass(h.status)}">${esc(h.status)}</span>`}</div></div></div>`).join(''):'<div class="empty">No hay entregas pendientes.</div>';
+}
+const back=document.getElementById('modalBack'),form=document.getElementById('editForm');
+function modal(type,title){document.getElementById('entityType').value=type;document.getElementById('modalTitle').textContent=title;document.getElementById('projectFields').style.display=type==='project'?'block':'none';document.getElementById('milestoneFields').style.display=type==='milestone'?'block':'none';back.classList.add('show')}
+function closeModal(){back.classList.remove('show');form.reset()}
+function openProject(p=null){form.reset();document.getElementById('entityId').value=p?.id||'';document.getElementById('fName').value=p?.name||'';document.getElementById('fClient').value=p?.client||'';document.getElementById('fOwner').value=p?.owner||'';document.getElementById('fStart').value=p?.start||'';document.getElementById('fEnd').value=p?.end||'';document.getElementById('fStatus').value=p?.status||'En ejecución';document.getElementById('fNote').value=p?.note||'';modal('project',p?'Editar proyecto':'Nuevo proyecto')}
+function openMilestone(h=null){form.reset();document.getElementById('entityId').value=h?.id||'';document.getElementById('mName').value=h?.name||'';document.getElementById('mDate').value=h?.date||'';document.getElementById('mStatus').value=h?.status||'Pendiente';document.getElementById('mNote').value=h?.note||'';modal('milestone',h?'Editar entrega':'Agregar entrega')}
+form.onsubmit=e=>{e.preventDefault();const type=document.getElementById('entityType').value,eid=document.getElementById('entityId').value;
+ if(type==='project'){const data={name:document.getElementById('fName').value.trim(),client:document.getElementById('fClient').value.trim(),owner:document.getElementById('fOwner').value.trim(),start:document.getElementById('fStart').value,end:document.getElementById('fEnd').value,status:document.getElementById('fStatus').value,note:document.getElementById('fNote').value.trim()};
+ if(eid)Object.assign(projects.find(p=>p.id===eid),data);else{const p={id:id(),...data,milestones:[]};projects.push(p);selectedId=p.id}
+ }else{const p=projects.find(x=>x.id===selectedId);const data={name:document.getElementById('mName').value.trim(),date:document.getElementById('mDate').value,status:document.getElementById('mStatus').value,note:document.getElementById('mNote').value.trim()};
+ if(eid)Object.assign(p.milestones.find(h=>h.id===eid),data);else p.milestones.push({id:id(),...data});
+ }closeModal();save()};
+document.getElementById('newProjectBtn').onclick=()=>openProject();
+document.getElementById('cancelModal').onclick=closeModal;
+back.onclick=e=>{if(e.target===back)closeModal()};
+document.getElementById('search').oninput=render;
+document.getElementById('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(projects,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='respaldo-proyectos.json';a.click();URL.revokeObjectURL(a.href);toast('Copia de seguridad descargada')};
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data)||!data.every(p=>p.name&&Array.isArray(p.milestones)))throw Error();if(confirm('La importación reemplazará los datos actuales. ¿Continuar?')){projects=data;selectedId=projects[0]?.id||null;save();toast('Respaldo importado correctamente')}}catch(err){alert('El archivo no tiene un respaldo válido de esta aplicación.')}e.target.value=''};
+let toastTimer;function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',2300)}
+render();
+</script>
+</body></html>
