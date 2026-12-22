@@ -86,8 +86,8 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
       <div class="field"><label for="fNote">Nota general (opcional)</label><textarea id="fNote" maxlength="300"></textarea></div>
     </div>
     <div id="milestoneFields" style="display:none">
-      <div class="field"><label for="mName">Nombre de la entrega *</label><input id="mName" maxlength="100"></div>
-      <div class="field"><label for="mDate">Fecha comprometida *</label><input id="mDate" type="date"></div>
+      <div class="field"><label for="mName">Nombre de la entrega *</label><input id="mName" maxlength="100" required></div>
+      <div class="field"><label for="mDate">Fecha comprometida *</label><input id="mDate" type="date" required></div>
       <div class="field"><label for="mStatus">Estado</label><select id="mStatus"><option>Pendiente</option><option>En ejecución</option><option>En revisión</option><option>En espera</option><option>Completado</option></select></div>
       <div class="field"><label for="mNote">Nota breve (opcional)</label><textarea id="mNote" maxlength="300"></textarea></div>
     </div>
@@ -145,14 +145,14 @@ function renderAgenda(all){const upcoming=all.filter(h=>h.status!=='Completado')
  document.getElementById('agendaList').innerHTML=upcoming.length?upcoming.map(h=>`<div class="agenda-item"><div><b>${esc(h.name)}</b><div class="muted">${esc(h.project)}</div></div><div style="text-align:right"><b>${fmt(h.date)}</b><div>${isLate(h)?'<span class="pill red">Vencida</span>':`<span class="pill ${statusClass(h.status)}">${esc(h.status)}</span>`}</div></div></div>`).join(''):'<div class="empty">No hay entregas pendientes.</div>';
 }
 const back=document.getElementById('modalBack'),form=document.getElementById('editForm');
-function modal(type,title){document.getElementById('entityType').value=type;document.getElementById('modalTitle').textContent=title;document.getElementById('projectFields').style.display=type==='project'?'block':'none';document.getElementById('milestoneFields').style.display=type==='milestone'?'block':'none';back.classList.add('show')}
+function modal(type,title){document.getElementById('entityType').value=type;document.getElementById('modalTitle').textContent=title;document.getElementById('projectFields').style.display=type==='project'?'block':'none';document.getElementById('milestoneFields').style.display=type==='milestone'?'block':'none';document.getElementById('fName').required=type==='project';document.getElementById('mName').required=type==='milestone';document.getElementById('mDate').required=type==='milestone';back.classList.add('show')}
 function closeModal(){back.classList.remove('show');form.reset()}
 function openProject(p=null){form.reset();document.getElementById('entityId').value=p?.id||'';document.getElementById('fName').value=p?.name||'';document.getElementById('fClient').value=p?.client||'';document.getElementById('fStart').value=p?.start||'';document.getElementById('fEnd').value=p?.end||'';document.getElementById('fStatus').value=p?.status||'En ejecución';document.getElementById('fNote').value=p?.note||'';modal('project',p?'Editar proyecto':'Nuevo proyecto')}
 function openMilestone(h=null){form.reset();document.getElementById('entityId').value=h?.id||'';document.getElementById('mName').value=h?.name||'';document.getElementById('mDate').value=h?.date||'';document.getElementById('mStatus').value=h?.status||'Pendiente';document.getElementById('mNote').value=h?.note||'';modal('milestone',h?'Editar entrega':'Agregar entrega')}
 form.onsubmit=e=>{e.preventDefault();const type=document.getElementById('entityType').value,eid=document.getElementById('entityId').value;
  if(type==='project'){const data={name:document.getElementById('fName').value.trim(),client:document.getElementById('fClient').value.trim(),start:document.getElementById('fStart').value,end:document.getElementById('fEnd').value,status:document.getElementById('fStatus').value,note:document.getElementById('fNote').value.trim()};
  if(eid)Object.assign(projects.find(p=>p.id===eid),data);else{const p={id:id(),...data,milestones:[]};projects.push(p);selectedId=p.id}
- }else{const p=projects.find(x=>x.id===selectedId);const data={name:document.getElementById('mName').value.trim(),date:document.getElementById('mDate').value,status:document.getElementById('mStatus').value,note:document.getElementById('mNote').value.trim()};
+ }else{const p=projects.find(x=>x.id===selectedId);if(!p){alert('Selecciona primero un proyecto para agregar el hito.');return;}const data={name:document.getElementById('mName').value.trim(),date:document.getElementById('mDate').value,status:document.getElementById('mStatus').value,note:document.getElementById('mNote').value.trim()};
  if(eid)Object.assign(p.milestones.find(h=>h.id===eid),data);else p.milestones.push({id:id(),...data});
  }closeModal();save()};
 document.getElementById('newProjectBtn').onclick=()=>openProject();
